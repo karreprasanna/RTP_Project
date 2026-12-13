@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EV Charging Assistant</title>
+<style>
+  body {font-family: Arial, sans-serif; margin: 20px;}
+  .station { border: 1px solid #ccc; padding: 10px; margin: 10px 0;}
+  button {margin: 5px; padding: 10px 20px; font-size: 16px;}
+  #battery {font-weight: bold; font-size: 18px;}
+</style>
+</head>
+<body>
+<h1>EV Charging Assistant Dashboard</h1>
+<p>Current Battery Level: <span id="battery">50%</span></p>
+<div id="nextStation" class="station"></div>
+<div>
+  <button onclick="chooseOption('yes')">Yes</button>
+  <button onclick="chooseOption('no')">No</button>
+  <button onclick="chooseOption('remind')">Remind Me Later</button>
+</div>
+<div id="output"></div>
+<script>
+let battery = 50;
+let remind = false;
+let nextStationIndex = 1; // Used only when user clicks "No"
+const chargingStations = [
+  {name: "GreenCharge Station", distance: 3},
+  {name: "FastVolt Station", distance: 7},
+  {name: "PowerHub Station", distance: 12},
+  {name: "Highway EV Station", distance: 18}
+];
+chargingStations.sort((a, b) => a.distance - b.distance);
+function showNearestStation() {
+  const station = chargingStations[0];
+  document.getElementById('nextStation').innerHTML = `
+    <h3>Nearest Charging Station Suggestion</h3>
+    <p><strong>Station Name:</strong> ${station.name}</p>
+    <p><strong>Distance:</strong> ${station.distance} km</p>`;
+}
+function chooseOption(option) {
+  const output = document.getElementById('output');
+  output.innerHTML = '';
+  if (option === 'yes') {
+    output.innerHTML = '<h3>All Charging Stations</h3>';
+    chargingStations.forEach(station => {
+      output.innerHTML += `
+        <div class="station">
+          <p><strong>Station Name:</strong> ${station.name}</p>
+          <p><strong>Distance:</strong> ${station.distance} km</p>
+        </div>`;
+    });
+  } 
+  else if (option === 'no') {
+    const station = chargingStations[nextStationIndex] 
+        || chargingStations[chargingStations.length - 1];
+    output.innerHTML = `
+      <h3>Next Nearest Charging Station</h3>
+      <div class="station">
+        <p><strong>Station Name:</strong> ${station.name}</p>
+        <p><strong>Distance:</strong> ${station.distance} km</p>
+      </div>`;
+    nextStationIndex++;
+    if (nextStationIndex >= chargingStations.length) {
+      nextStationIndex = chargingStations.length - 1;
+    }
+  } 
+  else if (option === 'remind') {
+    remind = true;
+    output.innerHTML = 
+      '<p>Reminder activated. You will be notified every 5% battery drop.</p>';
+  }
+}
+document.getElementById('battery').textContent = battery + '%';
+showNearestStation(); // Initial display
+const batteryInterval = setInterval(() => {
+  if (battery <= 0) {
+    document.getElementById('battery').textContent = '0%';
+    clearInterval(batteryInterval);
+    document.getElementById('output').innerHTML =
+      '<h3 style="color:red;">Battery fully drained! Please charge immediately.</h3>';
+    return;
+  }
+  battery -= 5;
+  document.getElementById('battery').textContent = battery + '%';
+  if (battery <= 30) {
+    showNearestStation(); // Always show nearest before choice
+  }
+  if (remind && battery % 5 === 0) {
+    document.getElementById('output').innerHTML =
+      `<p>⏰ Reminder: Battery dropped to ${battery}%</p>`;
+  }
+}, 3000);
+</script>
+</body>
+</html>
+              
